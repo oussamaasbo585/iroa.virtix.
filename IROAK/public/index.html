@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IROA Video Chat</title>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik+Spray+Paint&family=Inter:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg-color: #f1f2f5;
+      --text-color: #333;
+      --border-color: #ddd;
+      --btn-green: #68c39e;
+      --btn-green-hover: #5ab18c;
+      --btn-red: #e1958b;
+      --btn-red-hover: #cc847a;
+      --panel-bg: #fff;
+    }
+
+    [data-theme="dark"] {
+      --bg-color: #1a1a1a;
+      --text-color: #eee;
+      --border-color: #444;
+      --panel-bg: #2d2d2d;
+    }
+
+    [data-theme="hacker"] {
+      --bg-color: #000000;
+      --text-color: #00ff00;
+      --border-color: #004400;
+      --panel-bg: #0a0a0a;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', Arial, sans-serif;
+      background: var(--bg-color);
+      color: var(--text-color);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    /* MODALS OVERLAY */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .modal-content {
+      background: var(--panel-bg);
+      padding: 30px;
+      border-radius: 12px;
+      text-align: center;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+      width: 320px;
+      color: var(--text-color);
+    }
+
+    .modal-content input,
+    .modal-content select {
+      width: 100%;
+      padding: 10px;
+      margin: 10px 0;
+      box-sizing: border-box;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      background: var(--bg-color);
+      color: var(--text-color);
+    }
+
+    .modal-content button {
+      width: 100%;
+      padding: 10px;
+      background: var(--btn-green);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .modal-content button:hover {
+      background: var(--btn-green-hover);
+    }
+
+    .settings-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+      text-align: left;
+    }
+
+    /* TOP SECTION: VIDEOS */
+    .videos-wrapper {
+      display: flex;
+      height: 65vh;
+      background: #000;
+      width: 100%;
+      position: relative;
+    }
+
+    .video-container {
+      flex: 1;
+      position: relative;
+      border-right: 2px solid #222;
+      overflow: hidden;
+      background: #000;
+    }
+
+    .video-container:last-child {
+      border-right: none;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #000;
+      transition: filter 0.3s;
+    }
+
+    .tv-noise {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image: url('data:image/svg+xml,%3Csvg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"%3E%3Cfilter id="noiseFilter"%3E%3CfeTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch"/%3E%3C/filter%3E%3Crect width="100%25" height="100%25" filter="url(%23noiseFilter)" opacity="0.15"/%3E%3C/svg%3E');
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .overlay-content {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .logo-img {
+      font-family: 'Rubik Spray Paint', cursive;
+      font-size: 60px;
+      color: white;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+      background: #e65100;
+      padding: 10px 40px;
+      border-radius: 20px;
+      border: 4px solid white;
+    }
+
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 5px solid rgba(255, 255, 255, 0.3);
+      border-top: 5px solid white;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin {
+      0% {
+        transform: rotate(0deg);
+      }
+
+      100% {
+        transform: rotate(360deg);
+      }
+    }
+
+    .volume-control {
+      position: absolute;
+      bottom: 0px;
+      left: 0;
+      width: 100%;
+      background: rgba(0, 0, 0, 0.6);
+      padding: 5px 15px;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .volume-control input[type=range] {
+      width: 100%;
+      accent-color: var(--btn-green);
+      cursor: pointer;
+    }
+
+    .username-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(0, 0, 0, 0.6);
+      color: white;
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-size: 14px;
+      z-index: 10;
+      display: none;
+    }
+
+    /* BOTTOM SECTION: CONTROLS & CHAT */
+    .bottom-wrapper {
+      display: flex;
+      height: 35vh;
+      padding: 10px;
+      gap: 10px;
+      box-sizing: border-box;
+    }
+
+    .controls-panel {
+      flex: 0 0 400px;
+      background: var(--panel-bg);
+      border-radius: 8px;
+      display: flex;
+      padding: 15px;
+      gap: 15px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+    }
+
+    .btn {
+      flex: 1;
+      border: none;
+      border-radius: 8px;
+      font-size: 20px;
+      font-weight: 600;
+      color: white;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-start {
+      background: var(--btn-green);
+    }
+
+    .btn-start:hover {
+      background: var(--btn-green-hover);
+      transform: translateY(-2px);
+    }
+
+    .btn-stop {
+      background: var(--btn-red);
+    }
+
+    .btn-stop:hover {
+      background: var(--btn-red-hover);
+      transform: translateY(-2px);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .filters-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .filter-btn {
+      flex: 1;
+      background: transparent;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 16px;
+      color: var(--text-color);
+      cursor: pointer;
+    }
+
+    .btn-settings {
+      flex: 0 0 50px;
+      font-size: 24px;
+      background: var(--bg-color);
+      border: 1px solid var(--border-color);
+      color: var(--text-color);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    /* CHAT PANEL */
+    .chat-panel {
+      flex: 1;
+      background: var(--panel-bg);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .rules-banner {
+      background: var(--panel-bg);
+      padding: 10px 15px;
+      font-size: 12px;
+      color: var(--text-color);
+      opacity: 0.8;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 15px;
+      font-size: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .msg-wrapper {
+      display: flex;
+      flex-direction: column;
+      max-width: 80%;
+    }
+
+    .msg-wrapper-you {
+      align-self: flex-end;
+    }
+
+    .msg-wrapper-stranger {
+      align-self: flex-start;
+    }
+
+    .msg-author {
+      font-size: 10px;
+      margin-bottom: 2px;
+      opacity: 0.6;
+    }
+
+    .msg {
+      padding: 8px 12px;
+      border-radius: 6px;
+      word-wrap: break-word;
+    }
+
+    .msg-you {
+      background: #e3f2fd;
+      color: #0d47a1;
+    }
+
+    .msg-stranger {
+      background: #f5f5f5;
+      color: #333;
+    }
+
+    [data-theme="dark"] .msg-stranger,
+    [data-theme="hacker"] .msg-stranger {
+      background: #444;
+      color: #fff;
+    }
+
+    [data-theme="hacker"] .msg-you {
+      background: #004400;
+      color: #00ff00;
+    }
+
+    .msg-sys {
+      background: transparent;
+      align-self: center;
+      color: #888;
+      font-weight: bold;
+      font-size: 12px;
+    }
+
+    .chat-input-area {
+      display: flex;
+      border-top: 1px solid var(--border-color);
+      padding: 10px;
+      background: var(--panel-bg);
+    }
+
+    .typing-indicator {
+      padding: 8px 12px;
+      background: #f5f5f5;
+      border-radius: 20px;
+      display: inline-block;
+      color: #555;
+      align-self: flex-start;
+    }
+
+    [data-theme="dark"] .typing-indicator,
+    [data-theme="hacker"] .typing-indicator {
+      background: #444;
+      color: #fff;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: currentColor;
+      margin: 0 2px;
+      animation: typingBounce 1.4s infinite ease-in-out both;
+    }
+
+    .dot:nth-child(1) {
+      animation-delay: -0.32s;
+    }
+
+    .dot:nth-child(2) {
+      animation-delay: -0.16s;
+    }
+
+    @keyframes typingBounce {
+
+      0%,
+      80%,
+      100% {
+        transform: scale(0);
+        opacity: 0.5;
+      }
+
+      40% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    #input {
+      flex: 1;
+      border: none;
+      outline: none;
+      padding: 10px;
+      font-size: 14px;
+      background: transparent;
+      color: var(--text-color);
+    }
+
+    #send-btn {
+      background: transparent;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      color: #aaa;
+      transition: color 0.2s;
+    }
+
+    #send-btn:hover {
+      color: var(--btn-green);
+    }
+
+    .disconnected-overlay {
+      background: #000;
+    }
+  </style>
+
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+</head>
+
+<body>
+
+  <!-- Username Modal -->
+  <div class="modal-overlay" id="usernameModal">
+    <div class="modal-content">
+      <h2>Ingresa a IROA</h2>
+      <input type="text" id="usernameInput" placeholder="Tu nombre o Alias" maxlength="15">
+      <button onclick="saveUsername()">Entrar</button>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-overlay" id="settingsModal" style="display:none;">
+    <div class="modal-content">
+      <h2>Configuración</h2>
+
+      <div class="settings-row">
+        <label>Cámara:</label>
+        <select id="cameraSelect" onchange="changeCamera()"></select>
+      </div>
+
+      <div class="settings-row">
+        <label>Micrófono:</label>
+        <select id="micSelect" onchange="changeCamera()"></select>
+      </div>
+
+      <div class="settings-row">
+        <label>Salida de Audio:</label>
+        <select id="speakerSelect" onchange="changeSpeaker()"></select>
+      </div>
+
+      <div class="settings-row">
+        <label>Brillo de Cámara:</label>
+        <input type="range" id="brightnessSlider" min="0.5" max="2" step="0.1" value="1" oninput="changeBrightness()">
+      </div>
+
+      <div class="settings-row">
+        <label>Tema UI:</label>
+        <select id="themeSelect" onchange="changeTheme()">
+          <option value="light">Claro</option>
+          <option value="dark">Oscuro</option>
+          <option value="hacker">Hacker</option>
+        </select>
+      </div>
+
+      <button onclick="closeSettings()" style="margin-top:15px; background: #888;">Cerrar</button>
+    </div>
+  </div>
+
+  <div class="videos-wrapper">
+    <!-- Local Video (You) -->
+    <div class="video-container disconnected-overlay" id="localContainer">
+      <div class="tv-noise"></div>
+      <div class="overlay-content" id="localOverlay">
+        <div class="logo-img">IROA</div>
+      </div>
+      <div class="username-badge" id="localUsernameBadge"></div>
+      <video id="localVideo" autoplay muted playsinline></video>
+    </div>
+
+    <!-- Remote Video (Stranger) -->
+    <div class="video-container disconnected-overlay" id="remoteContainer">
+      <div class="tv-noise"></div>
+      <div class="overlay-content" id="remoteOverlay">
+        <div class="spinner" id="spinner"></div>
+      </div>
+      <div class="username-badge" id="remoteUsernameBadge"></div>
+      <video id="remoteVideo" autoplay playsinline></video>
+      <div class="volume-control">
+        <span style="color:white; margin-right: 10px; font-size: 12px;">🔊</span>
+        <input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="1">
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-wrapper">
+    <!-- Controls -->
+    <div class="controls-panel">
+      <button class="btn btn-start" id="btnStart" onclick="startSearch()">Iniciar</button>
+      <button class="btn btn-stop" id="btnStop" onclick="stopSearch()">Parar</button>
+      <div class="filters-panel">
+        <button class="filter-btn">País 🌍</button>
+        <button class="filter-btn" onclick="openSettings()">Varios ⚙️</button>
+      </div>
+    </div>
+
+    <!-- Chat -->
+    <div class="chat-panel">
+      <div class="rules-banner">
+        <strong style="color: #e65100;">IROA</strong>
+        <div>Al presionar "Iniciar", aceptas nuestras reglas. Los infractores serán expulsados.</div>
+      </div>
+      <div id="messages"></div>
+      <div class="chat-input-area">
+        <input id="input" placeholder="Escribe un mensaje..." disabled onkeypress="handleKeyPress(event)" />
+        <button id="send-btn" onclick="sendMessage()" disabled>😊</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+
+  <script>
+    const socket = io();
+    const messages = document.getElementById("messages");
+    const input = document.getElementById("input");
+    const btnSend = document.getElementById("send-btn");
+    const localVideo = document.getElementById("localVideo");
+    const remoteVideo = document.getElementById("remoteVideo");
+    const spinner = document.getElementById("spinner");
+    const localOverlay = document.getElementById("localOverlay");
+    const volumeSlider = document.getElementById("volumeSlider");
+
+    let pc;
+    let localStream;
+    let myUsername = "Anónimo";
+    let remoteUsername = "Extraño";
+    let isSearching = false;
+    let isConnected = false;
+
+    // Configurar Volumen
+    volumeSlider.addEventListener("input", (e) => {
+      remoteVideo.volume = e.target.value;
+    });
+
+    // UI & Username Logic
+    function saveUsername() {
+      const val = document.getElementById("usernameInput").value.trim();
+      if (val) {
+        myUsername = val;
+        document.getElementById("usernameModal").style.display = "none";
+        document.getElementById("localUsernameBadge").textContent = myUsername;
+        document.getElementById("localUsernameBadge").style.display = "block";
+        initCamera();
+      } else {
+        alert("Por favor ingresa un nombre.");
+      }
+    }
+
+    function openSettings() { document.getElementById("settingsModal").style.display = "flex"; }
+    function closeSettings() { document.getElementById("settingsModal").style.display = "none"; }
+
+    function changeBrightness() {
+      const val = document.getElementById("brightnessSlider").value;
+      localVideo.style.filter = `brightness(${val})`;
+    }
+
+    function changeTheme() {
+      const val = document.getElementById("themeSelect").value;
+      if (val === 'light') document.body.removeAttribute('data-theme');
+      else document.body.setAttribute('data-theme', val);
+    }
+
+    // Inicializar cámara con fallback inteligente
+    async function initCamera(videoDeviceId = null, audioDeviceId = null) {
+      let stream;
+      let hasVideo = false;
+      let hasAudio = false;
+
+      // 1. Intentar Video + Audio
+      try {
+        const constraints = {
+          audio: audioDeviceId ? { deviceId: { exact: audioDeviceId } } : true,
+          video: videoDeviceId ? { deviceId: { exact: videoDeviceId } } : true
+        };
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+        hasVideo = true;
+        hasAudio = true;
+      } catch (err) {
+        console.warn("Fallo al pedir audio y video:", err.name);
+
+        // 2. Intentar solo Audio
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: audioDeviceId ? { deviceId: { exact: audioDeviceId } } : true
+          });
+          hasAudio = true;
+          addSysMessage("⚠️ Cámara no detectada o bloqueada. Entrando en modo solo audio.");
+        } catch (err2) {
+          // 3. Intentar solo Video
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: videoDeviceId ? { deviceId: { exact: videoDeviceId } } : true
+            });
+            hasVideo = true;
+            addSysMessage("⚠️ Micrófono no detectado o bloqueado. Entrando en modo solo vídeo.");
+          } catch (err3) {
+            // 4. Fallo total
+            console.error("Fallo total de hardware:", err3);
+            addSysMessage("❌ Modo chat: No se detectó cámara ni micrófono.");
+            stream = new MediaStream();
+          }
+        }
+      }
+
+      localStream = stream;
+      localVideo.srcObject = stream;
+
+      // Actualizar UI local
+      if (hasVideo) {
+        localOverlay.style.display = "none";
+        document.getElementById("localContainer").classList.remove("disconnected-overlay");
+      } else {
+        localOverlay.style.display = "flex";
+        document.getElementById("localContainer").classList.add("disconnected-overlay");
+      }
+
+      populateDevices();
+
+      // Si ya hay una conexión WebRTC activa, actualizar los tracks
+      if (pc) {
+        const senders = pc.getSenders();
+
+        // Actualizar Vídeo
+        const videoTrack = stream.getVideoTracks()[0];
+        const videoSender = senders.find(s => s.track && s.track.kind === 'video');
+        if (videoTrack) {
+          if (videoSender) {
+            videoSender.replaceTrack(videoTrack).catch(e => console.error(e));
+          } else {
+            // Si no había vídeo antes, tendríamos que renegociar (opcional para un fix simple)
+            pc.addTrack(videoTrack, stream);
+          }
+        }
+
+        // Actualizar Audio
+        const audioTrack = stream.getAudioTracks()[0];
+        const audioSender = senders.find(s => s.track && s.track.kind === 'audio');
+        if (audioTrack) {
+          if (audioSender) {
+            audioSender.replaceTrack(audioTrack).catch(e => console.error(e));
+          } else {
+            pc.addTrack(audioTrack, stream);
+          }
+        }
+      }
+    }
+
+    let devicesPopulated = false;
+    async function populateDevices() {
+      if (devicesPopulated) return; // Fill just once unless refreshed explicitly
+
+      const camSelect = document.getElementById("cameraSelect");
+      const micSelect = document.getElementById("micSelect");
+      const speakerSelect = document.getElementById("speakerSelect");
+
+      // Guardar selecciones actuales
+      const curCam = camSelect.value;
+      const curMic = micSelect.value;
+      const curSpeak = speakerSelect.value;
+
+      camSelect.innerHTML = "";
+      micSelect.innerHTML = "";
+      speakerSelect.innerHTML = "";
+
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+
+        devices.forEach(d => {
+          const option = document.createElement("option");
+          option.value = d.deviceId;
+          if (d.kind === 'videoinput') {
+            option.text = d.label || `Cámara ${camSelect.length + 1}`;
+            camSelect.appendChild(option);
+          } else if (d.kind === 'audioinput') {
+            option.text = d.label || `Micrófono ${micSelect.length + 1}`;
+            micSelect.appendChild(option);
+          } else if (d.kind === 'audiooutput') {
+            option.text = d.label || `Altavoz ${speakerSelect.length + 1}`;
+            speakerSelect.appendChild(option);
+          }
+        });
+
+        // Restaurar si estaban seleccionados
+        if (curCam) camSelect.value = curCam;
+        if (curMic) micSelect.value = curMic;
+        if (curSpeak) speakerSelect.value = curSpeak;
+
+        devicesPopulated = true;
+      } catch (e) { }
+    }
+
+    function changeCamera() {
+      const videoId = document.getElementById("cameraSelect").value;
+      const audioId = document.getElementById("micSelect").value;
+      initCamera(videoId, audioId);
+    }
+
+    async function changeSpeaker() {
+      const speakerId = document.getElementById("speakerSelect").value;
+      if (typeof remoteVideo.setSinkId !== 'undefined') {
+        try {
+          await remoteVideo.setSinkId(speakerId);
+        } catch (err) {
+          console.warn("Error cambiando salida de audio", err);
+        }
+      } else {
+        alert("Tu navegador no soporta cambiar la salida de audio directamente.");
+      }
+    }
+
+    // Funciones de Chat
+    function addMsg(text, sender, author = "") {
+      const wrapper = document.createElement("div");
+      wrapper.classList.add("msg-wrapper");
+
+      const div = document.createElement("div");
+      div.classList.add("msg");
+
+      if (sender === 'you') {
+        wrapper.classList.add("msg-wrapper-you");
+        div.classList.add("msg-you");
+      } else if (sender === 'sys') {
+        wrapper.style.alignSelf = "center";
+        wrapper.style.maxWidth = "100%";
+        div.classList.add("msg-sys");
+      } else {
+        wrapper.classList.add("msg-wrapper-stranger");
+        div.classList.add("msg-stranger");
+        const nameLabel = document.createElement("div");
+        nameLabel.classList.add("msg-author");
+        nameLabel.textContent = author;
+        wrapper.appendChild(nameLabel);
+      }
+
+      div.textContent = text;
+      wrapper.appendChild(div);
+      messages.appendChild(wrapper);
+      messages.scrollTop = messages.scrollHeight;
+    }
+    function addSysMessage(text) { addMsg(text, 'sys'); }
+
+    // WebRTC logic for reliable 2-way video/audio
+    let iceCandidatesQueue = [];
+
+    function createPeerConnection() {
+      const config = {
+        iceServers: [
+          { urls: "stun:stun.l.google.com:19302" },
+          { urls: "stun:stun1.l.google.com:19302" },
+          { urls: "stun:stun2.l.google.com:19302" }
+        ]
+      };
+
+      pc = new RTCPeerConnection(config);
+      iceCandidatesQueue = [];
+
+      if (localStream) {
+        localStream.getTracks().forEach(track => {
+          pc.addTrack(track, localStream);
+        });
+      }
+
+      pc.ontrack = (event) => {
+        if (event.streams && event.streams[0]) {
+          if (remoteVideo.srcObject !== event.streams[0]) {
+            remoteVideo.srcObject = event.streams[0];
+          }
+        }
+      };
+
+      pc.onicecandidate = (event) => {
+        if (event.candidate) {
+          socket.emit("signal", { candidate: event.candidate });
+        }
+      };
+    }
+
+    // Control de Búsqueda
+    function startSearch() {
+      if (isSearching || isConnected) return;
+      isSearching = true;
+      remoteVideo.srcObject = null;
+      spinner.style.display = "block";
+      document.getElementById("remoteContainer").classList.remove("disconnected-overlay");
+      document.getElementById("remoteUsernameBadge").style.display = "none";
+
+      messages.innerHTML = '';
+      addSysMessage("Buscando a alguien...");
+      socket.emit("start_search", { username: myUsername });
+    }
+
+    function stopSearch() {
+      socket.emit("stop_search");
+      isSearching = false;
+      isConnected = false;
+      remoteUsername = "Extraño";
+
+      if (pc) {
+        pc.close();
+        pc = null;
+      }
+
+      remoteVideo.srcObject = null;
+      spinner.style.display = "none";
+      document.getElementById("remoteContainer").classList.add("disconnected-overlay");
+      document.getElementById("remoteUsernameBadge").style.display = "none";
+
+      input.disabled = true;
+      btnSend.disabled = true;
+
+      addSysMessage("Te has desconectado.");
+    }
+
+    // Socket Events
+    socket.on("waiting", () => {
+      addSysMessage("Buscando un compañero al azar...");
+    });
+
+    socket.on("matched", async (data) => {
+      isSearching = false;
+      isConnected = true;
+      spinner.style.display = "none";
+
+      remoteUsername = data.partnerName || "Extraño";
+      addSysMessage(`Te has conectado con ${remoteUsername}!`);
+
+      const remoteBadge = document.getElementById("remoteUsernameBadge");
+      remoteBadge.textContent = remoteUsername;
+      remoteBadge.style.display = "block";
+
+      input.disabled = false;
+      btnSend.disabled = false;
+      input.focus();
+
+      createPeerConnection();
+
+      if (data.initiator) {
+        try {
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          socket.emit("signal", { sdp: pc.localDescription });
+        } catch (e) {
+          console.error("Error creating offer", e);
+        }
+      }
+    });
+
+    socket.on("signal", async (data) => {
+      if (!pc) return;
+      try {
+        if (data.sdp) {
+          await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+
+          while (iceCandidatesQueue.length > 0) {
+            const candidate = iceCandidatesQueue.shift();
+            await pc.addIceCandidate(new RTCIceCandidate(candidate));
+          }
+
+          if (data.sdp.type === "offer") {
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            socket.emit("signal", { sdp: pc.localDescription });
+          }
+        } else if (data.candidate) {
+          if (pc.remoteDescription && pc.remoteDescription.type) {
+            await pc.addIceCandidate(new RTCIceCandidate(data.candidate));
+          } else {
+            iceCandidatesQueue.push(data.candidate);
+          }
+        }
+      } catch (e) {
+        console.error("WebRTC Error:", e);
+      }
+    });
+
+    socket.on("partnerDisconnected", () => {
+      addSysMessage(`${remoteUsername} se ha desconectado.`);
+      remoteVideo.srcObject = null;
+      isConnected = false;
+      input.disabled = true;
+      btnSend.disabled = true;
+      document.getElementById("remoteUsernameBadge").style.display = "none";
+
+      if (pc) {
+        pc.close();
+        pc = null;
+      }
+    });
+
+    socket.on("chat", (data) => {
+      const bubble = document.getElementById("typing-bubble");
+      if (bubble) bubble.remove();
+      addMsg(data.msg, 'stranger', remoteUsername);
+    });
+
+    let typingTimeout = null;
+
+    input.addEventListener("input", () => {
+      if (!isConnected) return;
+      socket.emit("typing");
+
+      clearTimeout(typingTimeout);
+      typingTimeout = setTimeout(() => {
+        socket.emit("stop_typing");
+      }, 1500);
+    });
+
+    socket.on("typing", () => {
+      if (!document.getElementById("typing-bubble")) {
+        const wrapper = document.createElement("div");
+        wrapper.classList.add("msg-wrapper", "msg-wrapper-stranger");
+        wrapper.id = "typing-bubble";
+
+        const label = document.createElement("div");
+        label.classList.add("msg-author");
+        label.textContent = remoteUsername + " está escribiendo...";
+
+        const div = document.createElement("div");
+        div.classList.add("typing-indicator");
+        div.innerHTML = '<span class="dot"></span><span class="dot"></span><span class="dot"></span>';
+
+        wrapper.appendChild(label);
+        wrapper.appendChild(div);
+        messages.appendChild(wrapper);
+        messages.scrollTop = messages.scrollHeight;
+      }
+    });
+
+    socket.on("stop_typing", () => {
+      const bubble = document.getElementById("typing-bubble");
+      if (bubble) bubble.remove();
+    });
+
+    // Envio de chat
+    function sendMessage() {
+      if (!isConnected) return;
+      const msg = input.value.trim();
+      if (msg) {
+        if (msg.length > 500) {
+          alert("Mensaje demasiado largo");
+          return;
+        }
+
+        clearTimeout(typingTimeout);
+        socket.emit("stop_typing");
+
+        addMsg(msg, 'you');
+        socket.emit("chat", msg);
+        input.value = "";
+      }
+    }
+
+    function handleKeyPress(e) {
+      if (e.key === 'Enter') sendMessage();
+    }
+  </script>
+
+</body>
+
+</html>
